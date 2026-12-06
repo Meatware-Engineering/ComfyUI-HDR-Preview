@@ -1,0 +1,39 @@
+name: HDR preview CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: HDR preview integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Comfy-Org/ComfyUI
+          ref: 72fc2631f0796b65ab6d3cc4153fee78b1bdc48a
+          path: .ci/ComfyUI
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.10.0+cpu torchvision==0.25.0+cpu
+          python -m pip install -r .ci/ComfyUI/requirements.txt torch==2.10.0+cpu torchvision==0.25.0+cpu av==17.0.0
+
+      - name: Run HDR preview tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.ci/ComfyUI
+        run: python test_preview.py
